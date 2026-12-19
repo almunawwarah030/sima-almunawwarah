@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SIMA - TKA/TPA/TQA Al Munawwarah</title>
+
+  <!-- Konfigurasi PWA -->
+  <meta name="theme-color" content="#047857" />
+  <meta name="description" content="Sistem Informasi Manajemen Akademik & Administrasi Terpadu TKA/TPA/TQA Al Munawwarah" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SIMA Al Munawwarah" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #043226;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Iframe Fullscreen untuk WebApp GAS */
+    #gasFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #f8fafc;
+    }
+
+    /* Splash Loader awal saat iframe GAS memuat */
+    #splashLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(135deg, #043226 0%, #047857 60%, #0d9488 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #splashLoader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fbbf24;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Overlay & Pop-up Instalasi PWA */
+    #installPopupOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.25s ease;
+    }
+    @media (min-width: 640px) {
+      #installPopupOverlay { align-items: center; }
+    }
+    #installPopupOverlay.show { display: flex; }
+
+    .install-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .install-header {
+      background: linear-gradient(135deg, #043226 0%, #047857 100%);
+      color: #ffffff;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+    .install-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+    .install-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .install-body {
+      padding: 20px;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .install-benefits {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0 18px;
+      font-size: 12px;
+      color: #065f46;
+    }
+    .install-benefits li {
+      margin-left: 16px;
+      margin-bottom: 4px;
+    }
+    .install-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-install-primary {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #047857 0%, #0d9488 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px -4px rgba(4, 120, 87, 0.45);
+    }
+    .btn-install-secondary {
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Tombol Melayang Kecil jika pop-up ditutup */
+    #floatingInstallBtn {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 9998;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 9999px;
+      border: 2px solid #fbbf24;
+      background: #064e3b;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    #floatingInstallBtn.show { display: inline-flex; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <!-- SPLASH SCREEN SAAT MEMUAT -->
+  <div id="splashLoader">
+    <div class="spinner"></div>
+    <h2 style="font-size:17px;font-weight:800;margin-bottom:4px;">SIMA Al Munawwarah</h2>
+    <p style="font-size:12px;opacity:0.85;">Menghubungkan ke server Google Apps Script...</p>
+  </div>
+
+  <!-- IFRAME WEBAPP GOOGLE APPS SCRIPT -->
+  <!-- PENTING: Atribut allow="geolocation *" wajib agar Presensi GPS Pembina berjalan lancar -->
+  <iframe
+    id="gasFrame"
+    src="https://script.google.com/macros/s/AKfycbzAdjRx6YETbA7q3qNHswINeK2iOAVM8RPu2JRSkzkzaGOSEDEnLU7FH32a-C9r5bsC/exec"
+    allow="geolocation *; camera *; microphone *; clipboard-read; clipboard-write"
+    allowfullscreen
+  ></iframe>
+
+  <!-- POP-UP INSTALASI APLIKASI (PWA) -->
+  <div id="installPopupOverlay" role="dialog" aria-modal="true">
+    <div class="install-card">
+      <div class="install-header">
+        <img
+          src="./icon-192.png"
+          onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23047857%22/><text x=%2250%22 y=%2258%22 font-family=%22Arial%22 font-size=%2226%22 font-weight=%22bold%22 fill=%22%23fbbf24%22 text-anchor=%22middle%22>SIMA</text></svg>'"
+          alt="Logo SIMA"
+          class="install-logo"
+        />
+        <div>
+          <div style="font-size:10px;font-weight:700;color:#fde68a;text-transform:uppercase;letter-spacing:0.06em;">Aplikasi Resmi</div>
+          <h3 style="font-size:16px;font-weight:800;margin-top:2px;">Install SIMA Al Munawwarah</h3>
+        </div>
+        <button type="button" class="install-close" onclick="dismissInstallPopup()" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="install-body">
+        <p id="installDesc">Pasang aplikasi <strong>SIMA TKA/TPA/TQA Al Munawwarah</strong> langsung ke layar utama HP Anda agar akses lebih cepat seperti aplikasi Play Store.</p>
+
+        <ul class="install-benefits">
+          <li>Akses instan 1 klik dari layar utama HP</li>
+          <li>Tampilan layar penuh (tanpa bilah alamat browser)</li>
+          <li>Presensi GPS, Laporan PDF &amp; SPP lebih lancar</li>
+        </ul>
+
+        <!-- Panduan Khusus iPhone/iPad (Safari) -->
+        <div id="iosGuideBox" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;margin-bottom:14px;font-size:12px;color:#1e40af;">
+          <strong>Cara Install di iPhone / iPad (Safari):</strong><br />
+          1. Ketuk ikon <strong>Bagikan (Share)</strong> di bagian bawah Safari.<br />
+          2. Pilih menu <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.<br />
+          3. Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas.
+        </div>
+
+        <div class="install-actions">
+          <button type="button" class="btn-install-secondary" onclick="dismissInstallPopup()">Nanti Saja</button>
+          <button type="button" id="btnTriggerInstall" class="btn-install-primary" onclick="triggerNativeInstall()">Install Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOMBOL MELAYANG INSTALL ULANG -->
+  <button type="button" id="floatingInstallBtn" onclick="openInstallPopup()">
+    <span>&#x2B07;</span>
+    <span>Install Aplikasi</span>
+  </button>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI URL GAS (GANTI DENGAN URL DEPLOY WEBAPP GAS ANDA)
+    // =========================================================================
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzAdjRx6YETbA7q3qNHswINeK2iOAVM8RPu2JRSkzkzaGOSEDEnLU7FH32a-C9r5bsC/exec';
+
+    const iframeEl = document.getElementById('gasFrame');
+    const splashEl = document.getElementById('splashLoader');
+    const popupEl = document.getElementById('installPopupOverlay');
+    const floatBtnEl = document.getElementById('floatingInstallBtn');
+    const iosGuideEl = document.getElementById('iosGuideBox');
+    const btnInstallEl = document.getElementById('btnTriggerInstall');
+
+    // Set URL iframe dan sembunyikan splash saat selesai dimuat
+    if (iframeEl && GAS_WEBAPP_URL.indexOf('GANTI_DENGAN_ID_DEPLOY_GAS_ANDA') === -1) {
+      iframeEl.src = GAS_WEBAPP_URL;
+    }
+    iframeEl.addEventListener('load', () => {
+      splashEl.classList.add('hidden');
+    });
+    // Pengaman agar splash tidak stuck lebih dari 4 detik
+    setTimeout(() => splashEl.classList.add('hidden'), 4000);
+
+    // =========================================================================
+    // 2. REGISTRASI SERVICE WORKER (WAJIB UNTUK POP-UP INSTALL PWA)
+    // =========================================================================
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('ServiceWorker registration skipped:', err);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. LOGIKA POP-UP INSTALASI (ANDROID/DESKTOP & iOS SAFARI)
+    // =========================================================================
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    function openInstallPopup() {
+      popupEl.classList.add('show');
+      floatBtnEl.classList.remove('show');
+    }
+
+    function dismissInstallPopup() {
+      popupEl.classList.remove('show');
+      if (!isStandalone) {
+        floatBtnEl.classList.add('show');
+      }
+    }
+
+    // Event native Chrome / Edge / Android untuk memunculkan Pop-up Install
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) {
+        setTimeout(openInstallPopup, 1200);
+      }
+    });
+
+    async function triggerNativeInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        popupEl.classList.remove('show');
+        if (choice.outcome !== 'accepted') {
+          floatBtnEl.classList.add('show');
+        }
+      } else if (isIOS) {
+        iosGuideEl.style.display = 'block';
+        btnInstallEl.style.display = 'none';
+      } else {
+        // Fallback jika dibuka di preview atau browser yang tidak mendukung prompt otomatis
+        const desc = document.getElementById('installDesc');
+        if (desc) {
+          desc.innerHTML = 'Silakan buka lewat <strong>Chrome / Edge</strong> di URL GitHub Pages Anda, lalu pilih menu <strong>Tambahkan ke Layar Utama</strong>.';
+        }
+      }
+    }
+
+    // Jika aplikasi sudah berhasil diinstall, sembunyikan semua tombol install
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      popupEl.classList.remove('show');
+      floatBtnEl.classList.remove('show');
+    });
+
+    // Tampilkan panduan otomatis khusus pengguna iPhone/iPad (Safari)
+    if (isIOS && !isStandalone) {
+      iosGuideEl.style.display = 'block';
+      btnInstallEl.style.display = 'none';
+      setTimeout(openInstallPopup, 1500);
+    }
+
+    // Mode Preview (jika URL GAS belum diganti, tampilkan pop-up sebagai demonstrasi)
+    if (GAS_WEBAPP_URL.indexOf('GANTI_DENGAN_ID_DEPLOY_GAS_ANDA') !== -1) {
+      setTimeout(openInstallPopup, 800);
+    }
+  </script>
+</body>
+</html>
